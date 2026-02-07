@@ -90,7 +90,13 @@ pub const ScrollMods = packed struct(u8) {
     /// This is used to handle "inertial scrolling" (i.e. flicking).
     momentum: Momentum = .none,
 
-    _padding: u4 = 0,
+    /// True if the scroll event should trigger a viewport scroll. This is
+    /// undesired in the implementation of GTK kinetic scrolling. Allows the
+    /// caller to only benefit from the keycode conversions whilst handling
+    /// viewport scrolling themselves.
+    scroll_viewport: bool = true,
+
+    _padding: u3 = 0,
 
     // For our own understanding
     test {
