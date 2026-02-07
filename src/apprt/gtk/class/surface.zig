@@ -2343,6 +2343,25 @@ pub const Surface = extern struct {
     }
 
     fn vadjValueChanged(adj: *gtk.Adjustment, self: *Self) callconv(.c) void {
+        // If no continuous scroll is currently in action, interrupt the kinetic
+        // scrolling. This workaround ensures that the scroll velocity is reset
+        // to 0 when for example jumping to the bottom of the terminal history.
+        const viewport = (self.core() orelse return).renderer_state.terminal.screens.active.pages.viewport;
+        if (viewport != .pin and !self.private().precision_scroll) {
+            const parent = self.as(gtk.Widget).getParent() orelse return;
+            const window = gobject.ext.cast(gtk.ScrolledWindow, parent) orelse return;
+
+            // Quickly toggling the kinetic scrolling property sets the scroll
+            // velocity to 0.
+            window.setKineticScrolling(0);
+            window.setKineticScrolling(1);
+
+            // We do not want to process this change further to ensure the
+            // screen ends up exactly at the target position (set by the
+            // setScrollbar function).
+            return;
+        }
+
         // This will trigger for every single pixel change in the adjustment,
         // but our core surface handles the noise from this so that identical
         // rows are cheap.
@@ -2921,6 +2940,10 @@ pub const Surface = extern struct {
         const multiplier: f64 = if (priv.precision_scroll) 10.0 else 1.0;
         const scroll_mods: input.ScrollMods = .{
             .precision = priv.precision_scroll,
+            // Do not scroll the viewport by sending scrollbar messages.
+            // The vadjValueChanged handler is responsible for moving the
+            // viewport to the correct position.
+            .scroll_viewport = false,
         };
 
         const scaled = self.scaledCoordinates(x, y);
@@ -2934,10 +2957,12 @@ pub const Surface = extern struct {
             scroll_mods,
         ) catch |err| {
             log.warn("error in scroll callback err={}", .{err});
-            return 0;
         };
 
-        return 1;
+        // Propagate this event further up to allow ScrolledWindow to handle
+        // it. The ScrolledWindow implements kinetic scrolling and the scrollbar
+        // and updates the viewport position through vadjValueChanged.
+        return 0;
     }
 
     fn ecMouseScrollHorizontal(
