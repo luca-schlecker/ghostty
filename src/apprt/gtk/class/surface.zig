@@ -977,9 +977,9 @@ pub const Surface = extern struct {
         const upper: f64 = @floatFromInt(scrollbar.total);
         const page_size: f64 = @floatFromInt(scrollbar.len);
 
-        if (std.math.approxEqAbs(f64, vadj.getValue(), value, 0.001) and
-            std.math.approxEqAbs(f64, vadj.getUpper(), upper, 0.001) and
-            std.math.approxEqAbs(f64, vadj.getPageSize(), page_size, 0.001))
+        if (std.math.approxEqAbs(f64, vadj.getValue() / 3, value, 0.001) and
+            std.math.approxEqAbs(f64, vadj.getUpper() / 3, upper, 0.001) and
+            std.math.approxEqAbs(f64, vadj.getPageSize() / 3, page_size, 0.001))
         {
             return;
         }
@@ -996,12 +996,12 @@ pub const Surface = extern struct {
         defer group.unblock();
 
         vadj.configure(
-            value, // value: current scroll position
+            value * 3, // value: current scroll position
             0, // lower: minimum value
-            upper, // upper: maximum value (total scrollable area)
+            upper * 3, // upper: maximum value (total scrollable area)
             1, // step_increment: amount to scroll on arrow click
-            page_size, // page_increment: amount to scroll on page up/down
-            page_size, // page_size: size of visible area
+            page_size * 3, // page_increment: amount to scroll on page up/down
+            page_size * 3, // page_size: size of visible area
         );
     }
 
@@ -2403,7 +2403,7 @@ pub const Surface = extern struct {
         // but our core surface handles the noise from this so that identical
         // rows are cheap.
         const core_surface = self.core() orelse return;
-        const row: usize = @intFromFloat(@round(adj.getValue()));
+        const row: usize = @intFromFloat(@round(adj.getValue() / 3));
         _ = core_surface.performBindingAction(.{ .scroll_to_row = row }) catch |err| {
             log.err("error performing scroll_to_row action err={}", .{err});
         };
