@@ -3535,7 +3535,7 @@ pub fn scrollCallback(
             return;
         }
 
-        if (y.delta != 0) {
+        if (y.delta != 0 and scroll_mods.scroll_viewport) {
             // Modify our viewport, this requires a lock since it affects
             // rendering. We have to switch signs here because our delta
             // is negative down but our viewport is positive down.
